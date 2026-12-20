@@ -4,7 +4,7 @@ import { activityCalendar } from "@opencode/util/activity-calendar"
 import { TextAttributes } from "@opentui/core"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
-import { Logo } from "../../component/logo"
+import { Logo } from "../../glyphox/logo" // glyphox_change
 import { useTheme } from "../../context/theme"
 import { tint } from "../../theme/color"
 import { statsMetrics, statsNumber } from "./stats-data"
