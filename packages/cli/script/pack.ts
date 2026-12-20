@@ -26,7 +26,7 @@ if (!nodeOnly) {
     name: pkg.name,
     command: "opencode",
     legacyCommand: "opencode2",
-    binary: "opencode",
+    binary: "glyphox-agent", // glyphox_change: build.ts names the executable glyphox-agent
     packagePrefix: "@opencode/cli-",
     archive: (target) => target.startsWith("linux-"),
   })
