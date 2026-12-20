@@ -19,6 +19,7 @@ import { bundledModelsSnapshot, modelsSnapshotPlugin } from "../../core/script/m
 
 const dir = path.resolve(import.meta.dirname, "..")
 const binary = "opencode"
+const executable = "glyphox-agent" // glyphox_change: the program file's name (GLYPHOX.md); targets keep opencode's
 const outdir = path.resolve(
   dir,
   process.argv.find((arg) => arg.startsWith("--outdir="))?.slice("--outdir=".length) ?? "dist",
@@ -229,7 +230,7 @@ export default { path: file, sha256: ${JSON.stringify(ripgrep.sha256)} }`
       autoloadPackageJson: true,
       target: target.replace(binary, "bun") as Bun.Build.CompileTarget,
       ...(executablePath ? { executablePath } : {}),
-      outfile: path.join(outdir, name, "bin", binary),
+      outfile: path.join(outdir, name, "bin", executable), // glyphox_change
       execArgv: [
         "--smol",
         `--user-agent=opencode/${Script.channel}/${Script.version}/cli`,
@@ -241,7 +242,7 @@ export default { path: file, sha256: ${JSON.stringify(ripgrep.sha256)} }`
     },
     define: {
       OPENCODE_VERSION: `'${Script.version}'`,
-      OPENCODE_CLI_NAME: "'opencode'",
+      OPENCODE_CLI_NAME: `'${executable}'`, // glyphox_change
       OPENCODE_CHANNEL: `'${Script.channel}'`,
       OPENCODE_ARTIFACT: `'cli'`,
       ...(highlights ? { OPENCODE_RELEASE_HIGHLIGHTS: JSON.stringify(highlights) } : {}),
@@ -257,7 +258,7 @@ export default { path: file, sha256: ${JSON.stringify(ripgrep.sha256)} }`
     process.exit(1)
   }
   verifySimulationGraph(simulationInputs)
-  const executableName = item.os === "win32" ? `${binary}.exe` : binary
+  const executableName = item.os === "win32" ? `${executable}.exe` : executable // glyphox_change
   const binDir = path.join(outdir, name, "bin")
   // Bun writes external chunk *.map files alongside the compiled binary when splitting + sourcemap are enabled on dev.
   for (const file of new Bun.Glob("*.map").scanSync({ cwd: binDir })) {
