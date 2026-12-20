@@ -25,9 +25,9 @@ use crate::{
 };
 
 // A static, not a const: a const's bytes are copied into every codegen unit that names it.
-#[cfg(any(not(target_arch = "wasm32"), feature = "web-preview"))]
+#[cfg(all(not(bundle_assets), any(not(target_arch = "wasm32"), feature = "web-preview")))]
 pub(crate) static FIXTURE: &str = include_str!("../assets/fixture.json");
-#[cfg(all(target_arch = "wasm32", not(feature = "web-preview")))]
+#[cfg(any(bundle_assets, all(target_arch = "wasm32", not(feature = "web-preview"))))]
 pub(crate) static FIXTURE: &str = "";
 
 pub use opencode_runtime::TabStatus;
@@ -283,10 +283,10 @@ impl App {
         let want_live = fixture_path.is_none() && !demo::requested() && (deferred || flag("--live") || (!headless()));
         if want_live && app.load_live(launch::initial_server(), false) { return app; }
         #[cfg(any(not(target_arch = "wasm32"), feature = "web-preview"))]
-        app.load_fixture(&match &fixture_path {
-            Some(p) => std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{p}: {e}")),
-            None => FIXTURE.to_owned(),
-        });
+        match &fixture_path {
+            Some(p) => app.load_fixture_parsed(opencode_kit::model::parse_fixture_reader(std::fs::File::open(p).unwrap_or_else(|e| panic!("{p}: {e}"))).unwrap_or_else(|e| panic!("fixture JSON: {e}"))),
+            None => app.load_fixture(FIXTURE),
+        }
         // The demo plays on Kit's own zoom; a fixture run never saves it.
         if demo::requested() && arg("--zoom").is_none() && !headless() && let Some(z) = tabs::load_zoom() {
             *app.zoom = clamp_zoom(z);
@@ -355,7 +355,12 @@ impl App {
 
     #[cfg(any(not(target_arch = "wasm32"), feature = "web-preview"))]
     pub(crate) fn load_fixture(&mut self, src: &str) {
-        let (v, transcripts) = opencode_kit::model::parse_fixture_json(src).unwrap_or_else(|e| panic!("fixture JSON: {e}"));
+        #[cfg(bundle_assets)]
+        let src = if src.is_empty() { static MAPPED: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new(); *MAPPED.get_or_init(|| crate::bundle::map("fixture.json").and_then(|b| std::str::from_utf8(b).ok()).unwrap_or_else(|| { eprintln!("fixture.json: missing or invalid UTF-8 in bundle"); "{}" })) } else { src };
+        self.load_fixture_parsed(opencode_kit::model::parse_fixture_json(src).unwrap_or_else(|e| panic!("fixture JSON: {e}")));
+    }
+    #[cfg(any(not(target_arch = "wasm32"), feature = "web-preview"))]
+    fn load_fixture_parsed(&mut self, (v, transcripts): (serde_json::Value, Vec<(String, Vec<opencode_kit::model::Message>)>)) {
         self.composer_ext.pickers.load(&v);
         self.kernel.slots.get_mut(&crate::mentions::MENTIONS).load(&v);
         self.kernel.slots.get_mut(&crate::add_menu::ADD_MENU).slash.load_fixture(crate::slash::commands(&v["commands"]));
