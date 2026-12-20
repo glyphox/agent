@@ -33,22 +33,27 @@ fn scan_error_words(e: ScanError) -> &'static str {
 
 /// 160 pt OpenCode wordmark matching `@opencode/ui/wordmark` (`screen.css:19-23`).
 fn brand_wordmark(p: &Pal) -> El {
-    const RECTS: [(f32, f32, f32, f32, bool); 40] = [
-        (0., 6., 24., 6., false), (0., 12., 6., 24., false), (18., 12., 6., 24., false), (6., 30., 12., 6., false), (6., 18., 12., 12., true),
-        (30., 6., 24., 6., false), (30., 12., 6., 30., false), (48., 12., 6., 24., false), (36., 30., 12., 6., false), (36., 18., 12., 12., true),
-        (60., 6., 24., 6., false), (60., 12., 6., 24., false), (78., 12., 6., 12., false), (66., 18., 12., 6., false), (66., 30., 18., 6., false), (66., 24., 18., 6., true),
-        (90., 6., 18., 6., false), (90., 12., 6., 24., false), (108., 12., 6., 24., false), (96., 18., 12., 18., true),
-        (120., 6., 24., 6., false), (120., 12., 6., 18., false), (120., 30., 24., 6., false), (126., 18., 18., 12., true),
-        (150., 6., 24., 6., false), (150., 12., 6., 24., false), (168., 12., 6., 24., false), (156., 30., 12., 6., false), (156., 18., 12., 12., true),
-        (180., 6., 18., 6., false), (198., 0., 6., 36., false), (180., 12., 6., 24., false), (186., 30., 12., 6., false), (186., 18., 12., 12., true),
-        (210., 6., 24., 6., false), (210., 12., 6., 24., false), (228., 12., 6., 12., false), (216., 18., 12., 6., false), (216., 30., 18., 6., false), (216., 24., 18., 6., true),
+    // glyphox_change start
+    // Glyphox's mark and wordmark (GLYPHOX.md), drawn from the terminal logo's design in opencode's 234x42 box.
+    const RECTS: [(f32, f32, f32, f32, bool); 50] = [
+        (19.5, 5.4, 27.3, 3.9, false), (54.6, 5.4, 11.7, 3.9, false), (11.7, 9.3, 11.7, 3.9, false), (58.5, 9.3, 11.7, 3.9, false), (132.6, 9.3, 3.9, 23.4, false),
+        (179.4, 9.3, 3.9, 3.9, false), (7.8, 13.2, 7.8, 3.9, false), (66.3, 13.2, 11.7, 3.9, false), (113.1, 13.2, 15.6, 3.9, false), (140.4, 13.2, 3.9, 15.6, false),
+        (152.1, 13.2, 3.9, 19.5, false), (159.9, 13.2, 15.6, 3.9, false), (179.4, 13.2, 11.7, 3.9, false), (198.9, 13.2, 15.6, 3.9, false), (218.4, 13.2, 3.9, 3.9, false),
+        (230.1, 13.2, 3.9, 3.9, false), (0., 17.1, 11.7, 7.8, false), (70.2, 17.1, 11.7, 7.8, false), (113.1, 17.1, 3.9, 11.7, false), (159.9, 17.1, 3.9, 11.7, false),
+        (171.6, 17.1, 3.9, 11.7, false), (179.4, 17.1, 3.9, 15.6, false), (191.1, 17.1, 3.9, 15.6, false), (198.9, 17.1, 3.9, 11.7, false), (210.6, 17.1, 3.9, 11.7, false),
+        (222.3, 17.1, 7.8, 7.8, false), (31.2, 21., 15.6, 3.9, false), (117., 21., 3.9, 3.9, true), (120.9, 21., 7.8, 3.9, false), (144.3, 21., 7.8, 7.8, true),
+        (163.8, 21., 7.8, 7.8, true), (183.3, 21., 7.8, 11.7, true), (202.8, 21., 7.8, 7.8, true), (7.8, 24.9, 11.7, 3.9, false), (39., 24.9, 7.8, 7.8, false),
+        (66.3, 24.9, 11.7, 3.9, false), (117., 24.9, 7.8, 3.9, true), (124.8, 24.9, 3.9, 3.9, false), (218.4, 24.9, 3.9, 7.8, false), (230.1, 24.9, 3.9, 7.8, false),
+        (11.7, 28.8, 11.7, 3.9, false), (58.5, 28.8, 11.7, 3.9, false), (113.1, 28.8, 15.6, 3.9, false), (159.9, 28.8, 15.6, 3.9, false), (198.9, 28.8, 15.6, 3.9, false),
+        (19.5, 32.7, 27.3, 3.9, false), (54.6, 32.7, 11.7, 3.9, false), (78., 32.7, 23.4, 3.9, false), (140.4, 32.7, 11.7, 3.9, false), (159.9, 32.7, 3.9, 3.9, false),
     ];
+    // glyphox_change end
     let w = 160.0_f32;
     let k = w / 234.0;
     let h = 42.0 * k;
     let stem: Color = p.text.alpha(if p.dark { 0.28 } else { 0.22 });
     let weak: Color = p.text.alpha(if p.dark { 0.12 } else { 0.08 });
-    let mut logo = el().key("server-connect-brand").role("img").label("OpenCode").size(w, h).dir(Direction::Ltr);
+    let mut logo = el().key("server-connect-brand").role("img").label("Glyphox Agent").size(w, h).dir(Direction::Ltr); // glyphox_change
     for (x, y, rw, rh, counter) in RECTS {
         logo = logo.child(el().absolute(x * k, y * k).size(rw * k, rh * k).fill(if counter { weak } else { stem }));
     }
