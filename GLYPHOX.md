@@ -23,7 +23,7 @@ The pull request is merged with a merge commit, never a squash or a rebase. A sq
 
 A release is the tag `v<upstream version>-glyphox.<n>` on the branch `glyphox/release-<upstream version>`. That branch starts at upstream's tag `v<upstream version>`. It adds Glyphox's three whole files from `dev`, and then each change listed below, cherry-picked in its order. `<n>` counts Glyphox's builds of the same upstream version. Releases are never cut from `dev`, because `dev` moves every week.
 
-A build reports upstream's version, so `opencode --version` says `2.6.3` for `v2.6.3-glyphox.1`. Glyphox's build number lives in the tag, the storage path and the IDE's pin. Commands, packages and executables keep opencode's names, because the IDE runs the agent and no person types them.
+A build reports upstream's version, so `glyphox-agent --version` says `Glyphox Agent 2.6.3` for `v2.6.3-glyphox.2`. Glyphox's build number lives in the tag, the storage path and the IDE's pin. The program shows Glyphox's name and logo, and its file is `glyphox-agent` (the changes below). Everything else is opencode's as it is: the packages, the build targets, the configuration folders, the environment variables, the providers and the behaviour, so that the weekly sync stays cheap. The Assistant's own agents and commands come through configuration, never through a change here.
 
 ## Markers
 
@@ -61,4 +61,22 @@ Each entry holds:
 - how to re-apply it after a sync conflicts with it;
 - the test that proves it.
 
-None.
+### 1. The program file is `glyphox-agent`
+
+`build.ts` writes the executable as `bin/glyphox-agent` (`glyphox-agent.exe` on Windows) and gives the command line the same name in its help, and `pack.ts` archives that file, so a process list shows Glyphox's name. The build targets, the npm package names (`@opencode/cli-<platform>`) and the npm wrapper's `opencode` command are unchanged.
+
+- Commits: `90bfc28a32b6149de1ef2ea76348255030ddc2da`
+- Files: `packages/cli/script/build.ts`, `packages/cli/script/pack.ts`
+- Upstream: not offered. It is Glyphox's own name.
+- Re-apply after a conflict: keep `const executable = "glyphox-agent"` beside `const binary` in `build.ts`, and use it for the `outfile`, `executableName` and `OPENCODE_CLI_NAME`. Keep `binary: "glyphox-agent"` in `pack.ts`'s first `packDistribution`.
+- Test: the release workflow runs `bin/glyphox-agent --version`; the IDE's pin records the file name its tarball holds.
+
+### 2. Glyphox Agent's name and logo
+
+The program shows Glyphox's identity wherever it shows its own. `--version` prints `Glyphox Agent <version>` (`packages/cli/src/index.ts`). The terminal interface draws Glyphox's mark, the G in the theme's text colour and the `>` and `_` in Glyphox's orange `#F0522D`, beside the word "glyphox" in the block letters of opencode's own logo, on its start screen and in the stats view (`packages/tui/src/glyphox/logo.tsx`, imported by `routes/home.tsx` and `feature-plugins/system/stats.tsx`), and its terminal title says "Glyphox Agent". The browser interface's title and Home Screen name are "Glyphox Agent", and its icons are Glyphox's tile and mark. Its connect screen (`connect_screen/view.rs`, 40 rectangles) and its loading splash (`shell/view/splash.rs`, eight outline paths) draw Glyphox's mark and wordmark in the same 234×42 box, generated from the terminal logo's pixels, so no geometry changes. The New Session screen's wordmark stays opencode's: it is the browser's Easter egg, whose pin board and lodger are built around the letters' positions.
+
+- Commits: `55e58fc878e9e1031daafb18e11caf277fc40655`
+- Files: `packages/cli/src/index.ts`, `packages/tui/src/routes/home.tsx`, `packages/tui/src/feature-plugins/system/stats.tsx`, `packages/tui/src/app.tsx`, `packages/tui/src/mini/runtime.lifecycle.ts`, `packages/desktop/apps/web/index.html`, `packages/desktop/apps/web/pwa/manifest.webmanifest`, `packages/desktop/apps/web/pwa/icons/apple-touch-icon.png`, `packages/desktop/apps/web/pwa/icons/favicon-32.png`, `packages/desktop/apps/web/pwa/icons/favicon-96.png`, `packages/desktop/apps/web/pwa/icons/icon-192.png`, `packages/desktop/apps/web/pwa/icons/icon-512.png`, `packages/desktop/apps/web/pwa/icons/maskable-192.png`, `packages/desktop/apps/web/pwa/icons/maskable-512.png`, `packages/desktop/apps/desktop/src/workspace/servers/connect_screen/view.rs`, `packages/desktop/apps/desktop/src/shell/view/splash.rs`
+- Upstream: not offered. It is Glyphox's own identity.
+- Re-apply after a conflict: in `index.ts`, keep the `--version` block after `loggedArgs`. In `home.tsx` and `stats.tsx`, import `Logo` from the `glyphox/logo` module. In `app.tsx` and `runtime.lifecycle.ts`, the terminal titles say "Glyphox Agent" where upstream's say "OpenCode" or "OC". In `connect_screen/view.rs` and `splash.rs`, keep the marked `RECTS` and `WORDMARK_PATHS` blocks; if upstream changes the box, draw the mark again in the new one. Take upstream's versions of the PNG icons and the two web files, then write Glyphox's title, name and icons again (the icons are drawn from `packages/vscode/media/icon-tile.svg` in `glyphox/platform`).
+- Test: `glyphox-agent --version` prints `Glyphox Agent <version>`; the start screen shows the mark (screenshots in the pull request).

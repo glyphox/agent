@@ -4,7 +4,7 @@ Glyphox Agent is a fork of [opencode](https://github.com/anomalyco/opencode), th
 
 The fork follows upstream closely. Every week it takes upstream's `dev` branch through a reviewed pull request, merged with a merge commit, and it carries upstream's release tags unchanged. Glyphox's own changes are kept as few as possible, each one marked in the code and recorded in [GLYPHOX.md](GLYPHOX.md), and each one is offered to upstream first.
 
-Glyphox's builds are made from upstream's release tags, as `v<upstream version>-glyphox.<n>`, and are published as this repository's GitHub Releases. The commands, packages and executables keep opencode's names.
+Glyphox's builds are made from upstream's release tags, as `v<upstream version>-glyphox.<n>`, and are published as this repository's GitHub Releases. The program is named `glyphox-agent` and shows Glyphox Agent's name and logo; the packages, the configuration folders and the behaviour are opencode's as they are.
 
 ## Licence
 
