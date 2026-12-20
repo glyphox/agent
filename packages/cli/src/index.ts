@@ -51,6 +51,14 @@ const set = args.findIndex((arg, index) => arg === "service" && args[index + 1] 
 const kept = set === -1 ? args.length : set + (args[set + 2] === "env" ? 4 : 3)
 const loggedArgs = args.map((arg, index) => (index < kept ? arg : "<redacted>"))
 
+// glyphox_change start
+// The version names the program as Glyphox's (GLYPHOX.md, "Glyphox Agent"); the number stays upstream's.
+if (args.length === 1 && (args[0] === "--version" || args[0] === "-v")) {
+  console.log(`Glyphox Agent ${OPENCODE_VERSION}`)
+  process.exit(0)
+}
+// glyphox_change end
+
 const Handlers = Runtime.handlers(Commands, {
   $: () => import("./commands/handlers/default"),
   upgrade: () => import("./commands/handlers/upgrade"),

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "OpenCode",
-  "short_name": "OpenCode",
+  "name": "Glyphox Agent",
+  "short_name": "Glyphox Agent",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
