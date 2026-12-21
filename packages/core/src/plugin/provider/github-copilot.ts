@@ -189,6 +189,9 @@ const oauth = (app: App.Info) =>
     // glyphox_change end
   }) satisfies IntegrationOAuthMethodRegistration
 
+/** The sign-in method itself, for the device flow test in test/glyphox/copilot-flow.test.ts. */ // glyphox_change
+export const copilotOAuth = oauth // glyphox_change
+
 export const GithubCopilotPlugin = define({
   id: "opencode.provider.github.copilot",
   effect: Effect.fn(function* (ctx) {
@@ -585,7 +588,7 @@ export function copilotEntitlementError(user: { chat_enabled?: boolean; can_sign
 }
 
 // A /connect login keeps its token as `refresh`; COPILOT_GITHUB_TOKEN arrives as a key.
-function copilotToken(credential: Credential.Value | undefined) {
+export function copilotToken(credential: Credential.Value | undefined) { // glyphox_change
   if (credential?.type === "oauth") return GlyphoxCopilot.bearer(credential) // glyphox_change
   if (credential?.type === "key") return credential.key
 }
