@@ -110,3 +110,24 @@ The OAuth apps that opencode's makers registered with GitHub, Google, DigitalOce
   - In `litellm.ts` and `chatgpt.ts`, the name is `GlyphoxSignIn.name`.
   - In the three upstream tests, the expected name is Glyphox's, and the CIMD case expects a dynamic registration.
 - Test: `packages/core/test/glyphox/sign-in-names.test.ts`, which checks every state of the callback page; upstream's `mcp/oauth.test.ts`, `oauth-page.test.ts` and `provider-chatgpt.test.ts`. In `glyphox/platform`, the Assistant offers a sign-in again only once its pages have been seen (`NAMELESS_SIGN_INS`).
+
+### 5. GitHub Copilot's sign-in asks with Glyphox's own GitHub App
+
+GitHub's device page names the app that asks. Upstream's sign-in asks with its makers' OAuth app, so the page reads "Authorize OpenCode". `GITHUB_COPILOT_OAUTH_CLIENT_ID` names the client the device flow asks with. Unset, the client is upstream's and nothing else changes. Glyphox sets it to its GitHub App "Glyphox Assistant", owned by the `glyphox` organisation (client id `Iv23li7662fo9YKSqJDU`, which is public). That app has the device flow on, no permissions and no client secret. Glyphox needs this because a person never reads the agent's name (`glyphox/platform`, `docs/plans/assistant-on-opencode.md`, §13.12).
+
+A GitHub App's user token can expire: the access token after eight hours and the refresh token after six months. GitHub then answers the device flow with `refresh_token` and `expires_in`, and a device-flow token refreshes without a client secret (GitHub's "Refreshing user access tokens"). Such a token is stored with its refresh token and its expiry, and the method's `refresh` renews it with the client that issued it, which is recorded on the credential as `metadata.clientID` when it is not upstream's. A token without `expires_in` is stored as upstream stores it, as its own refresh value and never expiring. A Copilot request carries the access token of a token that expires, never its refresh token. The logic is in `packages/core/src/glyphox/copilot.ts`.
+
+- Commits: `652b9b22864391cc01ce53a093c440956ab82b60`
+- Files: `packages/core/src/plugin/provider/github-copilot.ts`, `packages/core/src/glyphox/copilot.ts`, `packages/core/test/glyphox/copilot-client.test.ts`
+- Upstream: could be offered as an issue, since a configurable client id helps any fork or organisation that runs its own app. Not yet offered.
+- Re-apply after a conflict: in `github-copilot.ts`, keep the `GlyphoxCopilot` import; the three optional fields on `Token` (`refresh_token`, `expires_in`, `error_description`); `const client = GlyphoxCopilot.clientID(clientID)` in `authorize`, used for both the device request and the token poll; the marked block that builds the credential from `GlyphoxCopilot.tokenFields` with `...issued` in its metadata; the marked `refresh` on the method registration; and `copilotToken` returning `GlyphoxCopilot.bearer(credential)` for a sign-in, which is the access token of a token that expires and upstream's stored `refresh` otherwise.
+- Test: `packages/core/test/glyphox/copilot-client.test.ts`. In `glyphox/platform`, `COPILOT_SIGN_IN_ENV` in `packages/vscode/src/assistant/agent/configViews.ts`, and a real sign-in on a test build by a person with Copilot. The Assistant offers the sign-in only after such a sign-in has reached a Copilot model.
+
+## Building in a sandbox that cannot reach Bun's releases
+
+`packages/cli/script/build.ts` downloads the Bun release named by `BUN_COMPILE_RELEASE` from GitHub's API, and a sandbox that blocks that API stops there with "Failed to resolve Bun release …: 403". Unset `BUN_COMPILE_RELEASE`, and the build compiles with the Bun that runs it. That Bun's version should be the one the release names. For example:
+
+    bun install --frozen-lockfile
+    cd packages/cli && unset BUN_COMPILE_RELEASE && OPENCODE_VERSION=2.6.3 OPENCODE_CHANNEL=glyphox-sync OPENCODE_TARGET=linux-x64 bun run script/build.ts --skip-web-ui
+
+Such a build is for testing only, and is never uploaded. A release builds on its runner with the named Bun.
