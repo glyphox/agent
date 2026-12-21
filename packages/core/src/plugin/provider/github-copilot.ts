@@ -17,6 +17,7 @@ import type { Session } from "@opencode/schema/session"
 import { SharedCache } from "../../shared-cache.js"
 import { activeCredential, credentialSettings } from "./credential-settings.js"
 import { ProviderRefresh } from "./refresh.js"
+import { GlyphoxCopilot } from "../../glyphox/copilot.js" // glyphox_change
 import type { PluginInternal } from "../internal.js"
 
 const clientID = "Ov23li8tweQw6odWQebz"
@@ -35,6 +36,9 @@ const Token = Schema.Struct({
   access_token: Schema.optional(Schema.String),
   error: Schema.optional(Schema.String),
   interval: Schema.optional(Schema.Number),
+  refresh_token: Schema.optional(Schema.String), // glyphox_change
+  expires_in: Schema.optional(Schema.Number), // glyphox_change
+  error_description: Schema.optional(Schema.String), // glyphox_change
 })
 const User = Schema.Struct({
   chat_enabled: Schema.optional(Schema.Boolean),
@@ -91,10 +95,11 @@ const oauth = (app: App.Info) =>
         if (enterprise && !enterpriseUrl) return yield* Effect.fail(new Error("Enterprise URL is required"))
         const domain = enterprise ? normalizeDomain(enterpriseUrl ?? "") : "github.com"
         const urls = oauthURLs(domain)
+        const client = GlyphoxCopilot.clientID(clientID) // glyphox_change
         const device = yield* request(urls.device, {
           method: "POST",
           headers: headers(app),
-          body: JSON.stringify({ client_id: clientID, scope: "read:user" }),
+          body: JSON.stringify({ client_id: client, scope: "read:user" }), // glyphox_change
         }).pipe(Effect.map(Schema.decodeUnknownSync(Device)))
         const interval = Math.max(device.interval, 1) * 1000
 
@@ -103,7 +108,7 @@ const oauth = (app: App.Info) =>
             method: "POST",
             headers: headers(app),
             body: JSON.stringify({
-              client_id: clientID,
+              client_id: client, // glyphox_change
               device_code: device.device_code,
               grant_type: "urn:ietf:params:oauth:grant-type:device_code",
             }),
@@ -128,21 +133,25 @@ const oauth = (app: App.Info) =>
                     const denied = user && copilotEntitlementError(user)
                     if (denied) return Effect.fail(new Error(denied))
                     const apiEndpoint = user?.endpoints?.api?.replace(/\/+$/, "")
-                    return Effect.succeed(
-                      Credential.OAuth.make({
-                        type: "oauth",
-                        methodID,
-                        refresh: access,
-                        access,
-                        expires: 0,
-                        ...((enterprise || apiEndpoint) && {
-                          metadata: {
-                            ...(enterprise ? { enterpriseUrl: domain } : {}),
-                            ...(apiEndpoint ? { apiEndpoint } : {}),
-                          },
+                    // glyphox_change start
+                    const issued = GlyphoxCopilot.issuedBy(client, clientID)
+                    return Clock.currentTimeMillis.pipe(
+                      Effect.map((now) =>
+                        Credential.OAuth.make({
+                          type: "oauth",
+                          methodID,
+                          ...GlyphoxCopilot.tokenFields(access, token, now),
+                          ...((enterprise || apiEndpoint || issued.clientID) && {
+                            metadata: {
+                              ...(enterprise ? { enterpriseUrl: domain } : {}),
+                              ...(apiEndpoint ? { apiEndpoint } : {}),
+                              ...issued,
+                            },
+                          }),
                         }),
-                      }),
+                      ),
                     )
+                    // glyphox_change end
                   }),
                 )
               }
@@ -163,6 +172,21 @@ const oauth = (app: App.Info) =>
           callback: poll(interval),
         }
       }),
+    // glyphox_change start
+    // A token that expires is renewed with the client that issued it; a device-flow token needs no client secret.
+    refresh: (value) =>
+      Effect.gen(function* () {
+        const enterprise = typeof value.metadata?.enterpriseUrl === "string" ? value.metadata.enterpriseUrl : undefined
+        const answer = yield* request(oauthURLs(enterprise ?? "github.com").token, {
+          method: "POST",
+          headers: headers(app),
+          body: JSON.stringify(GlyphoxCopilot.refreshBody(GlyphoxCopilot.issuer(value.metadata, clientID), value.refresh)),
+        }).pipe(Effect.map(Schema.decodeUnknownSync(Token)))
+        const fields = GlyphoxCopilot.refreshed(answer, yield* Clock.currentTimeMillis)
+        if ("error" in fields) return yield* Effect.fail(new Error(fields.error))
+        return Credential.OAuth.make({ ...value, ...fields })
+      }),
+    // glyphox_change end
   }) satisfies IntegrationOAuthMethodRegistration
 
 export const GithubCopilotPlugin = define({
@@ -547,7 +571,7 @@ export function copilotEntitlementError(user: { chat_enabled?: boolean; can_sign
 
 // A /connect login keeps its token as `refresh`; COPILOT_GITHUB_TOKEN arrives as a key.
 function copilotToken(credential: Credential.Value | undefined) {
-  if (credential?.type === "oauth") return credential.refresh
+  if (credential?.type === "oauth") return GlyphoxCopilot.bearer(credential) // glyphox_change
   if (credential?.type === "key") return credential.key
 }
 
