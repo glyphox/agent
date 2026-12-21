@@ -80,9 +80,12 @@ const SWEEP_INTERVAL = Duration.hours(1)
 
 export interface Options {
   readonly now?: () => number
+  // glyphox_change: the Location's own directory is the project's directory, not its worktree (`OPENCODE_PROJECT_BOUNDARY`).
+  readonly directoryBoundary?: boolean // glyphox_change
 }
 
 const Now = Context.Reference<() => number>("@opencode/Project/Now", { defaultValue: () => Date.now })
+const DirectoryBoundary = Context.Reference<boolean>("@opencode/Project/DirectoryBoundary", { defaultValue: () => false }) // glyphox_change
 
 export interface ListInput {
   /** Includes archived Projects when true. */
@@ -452,7 +455,17 @@ const layer = Layer.effect(
       }
     })
 
+    // glyphox_change start
+    // Under the directory boundary the project keeps its id, canonical directory and VCS store, so sessions, saved
+    // approvals and snapshots stay the repository's; only `directory`, which every boundary reads, is the opened one.
+    const directoryBoundary = yield* DirectoryBoundary
     const resolve = Effect.fn("Project.resolve")(function* (input: AbsolutePath, options?: ResolveOptions) {
+      const found = yield* resolveWorktree(input, options)
+      if (!directoryBoundary || !hostLocal || options?.local === false) return found
+      return { ...found, directory: AbsolutePath.make(yield* fs.resolve(input)) }
+    })
+    // glyphox_change end
+    const resolveWorktree = Effect.fn("Project.resolveWorktree")(function* (input: AbsolutePath, options?: ResolveOptions) { // glyphox_change
       const local = hostLocal && options?.local !== false
       const save = (project: Resolved) =>
         options?.persist === false ? Effect.succeed(project) : persist(project, local)
@@ -557,7 +570,12 @@ const layer = Layer.effect(
 export function configured(options?: Options) {
   return makeGlobalNode({
     service: Service,
-    layer: options?.now ? layer.pipe(Layer.provide(Layer.succeed(Now, options.now))) : layer,
+    // glyphox_change start
+    layer: layer.pipe(
+      Layer.provide(Layer.succeed(Now, options?.now ?? Date.now)),
+      Layer.provide(Layer.succeed(DirectoryBoundary, options?.directoryBoundary === true)),
+    ),
+    // glyphox_change end
     deps: [Bus.node, EnvironmentHost.node, Database.node, FSUtil.node, Global.node, Git.node, AppProcess.node],
   })
 }

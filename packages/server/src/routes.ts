@@ -206,8 +206,10 @@ function makeRoutes(
     FileWatch.node.replace(FileWatch.configured({ enabled: options.fs?.filewatcher })),
     FileSystemSearch.node.replace(FileSystemSearch.configured({ fff: options.fs?.fff })),
     Global.node.replace(Global.layerWith(options.config?.directory ? { config: options.config.directory } : {})),
+    Project.node.replace(Project.configured({ directoryBoundary: options.project?.boundary === "directory" })), // glyphox_change
     Config.node.replace(
       Config.configured({
+        directoryBoundary: options.project?.boundary === "directory", // glyphox_change
         project: options.config?.project,
         claude: options.config?.claude,
         file: options.config?.file,
@@ -216,6 +218,7 @@ function makeRoutes(
     ),
     InstructionDiscovery.node.replace(
       InstructionDiscovery.configured({
+        directoryBoundary: options.project?.boundary === "directory", // glyphox_change
         project: options.config?.project,
         claude: options.instructions?.claude,
       }),
