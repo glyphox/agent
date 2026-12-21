@@ -133,6 +133,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
             file: process.env.OPENCODE_CONFIG,
             content: process.env.OPENCODE_CONFIG_CONTENT,
           },
+          project: { boundary: process.env.OPENCODE_PROJECT_BOUNDARY === "directory" ? "directory" : "repository" }, // glyphox_change
           instructions: {
             claude: !(
               truthy(process.env.OPENCODE_DISABLE_CLAUDE_CODE) ||

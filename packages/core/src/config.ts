@@ -77,6 +77,8 @@ export interface Interface {
 }
 
 export const Options = Schema.Struct({
+  // glyphox_change: true reads project config from the Location's directory only, never its ancestors (`OPENCODE_PROJECT_BOUNDARY`).
+  directoryBoundary: Schema.optional(Schema.Boolean), // glyphox_change
   project: Schema.optional(Schema.Boolean),
   // false skips the system and global config dirs, ~/.claude, and ~/.agents;
   // wellknown, file, and content entries still load.

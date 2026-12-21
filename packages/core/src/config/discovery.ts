@@ -102,7 +102,7 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
   const directories =
     options?.project === false
       ? []
-      : globalRoots.slice(0, configDirectories.length).includes(current)
+      : options?.directoryBoundary === true || globalRoots.slice(0, configDirectories.length).includes(current) // glyphox_change
         ? [location.directory]
         : yield* fs.up({ targets: ["."], start: location.directory }).pipe(Effect.orDie)
   const candidates = [".claude", ".agents", ".opencode", ...names.toReversed()]
