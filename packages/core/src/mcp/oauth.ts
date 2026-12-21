@@ -1,5 +1,6 @@
 export * as McpOAuth from "./oauth.js"
 
+import { GlyphoxSignIn } from "../glyphox/sign-in.js" // glyphox_change
 import {
   auth,
   LATEST_PROTOCOL_VERSION,
@@ -214,9 +215,8 @@ const provider = (options: Options): OAuthClientProvider => {
     state: () => redirect.state,
     clientMetadata: {
       redirect_uris: redirect.registered,
-      client_name: "opencode",
-      client_uri: "https://opencode.ai",
-      logo_uri: "https://opencode.ai/web-app-manifest-512x512.png",
+      client_name: GlyphoxSignIn.name, // glyphox_change
+      client_uri: GlyphoxSignIn.uri, // glyphox_change
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
       token_endpoint_auth_method: client?.client_secret ? "client_secret_post" : "none",
@@ -666,6 +666,7 @@ export const authorize = (input: {
       catch: (error) => (error instanceof Error ? error : new Error(String(error))),
     })
     const cimd =
+      GlyphoxSignIn.clientMetadataUrl !== undefined && // glyphox_change
       !oauth?.client_id &&
       !oauth?.redirect_uri &&
       discovery.authorizationServerMetadata?.client_id_metadata_document_supported === true &&
@@ -688,7 +689,7 @@ export const authorize = (input: {
     const oauthProvider = provider({
       target: input.target,
       store,
-      clientMetadataUrl: cimd ? CLIENT_METADATA_URL : undefined,
+      clientMetadataUrl: cimd ? GlyphoxSignIn.clientMetadataUrl : undefined, // glyphox_change
       discovery: { ...discovery, resourceMetadataUrl: resourceMetadataUrl?.toString() },
       redirect: {
         url: () => oauth?.redirect_uri ?? loopback(reached),

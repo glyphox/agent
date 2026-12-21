@@ -416,29 +416,25 @@ const signIns: ReadonlyArray<{
         expect((yield* authorization.callback).access).toBe("a2")
       }),
   },
+  // glyphox_change start
+  // Glyphox publishes no client metadata document yet (GlyphoxSignIn.clientMetadataUrl), so a server that takes public
+  // CIMD clients is registered with dynamically, under Glyphox's name, never through opencode's document.
   {
-    name: "uses the client metadata document with a server that takes public CIMD clients",
+    name: "registers dynamically under Glyphox's name with a server that takes public CIMD clients",
     server: {
       metadata: { client_id_metadata_document_supported: true, token_endpoint_auth_methods_supported: ["none"] },
     },
     run: (server) =>
       Effect.gen(function* () {
         const { authorization, sent, redirect } = yield* signIn(server.url)
-        expect(sent.searchParams.get("client_id")).toBe(McpOAuth.CLIENT_METADATA_URL)
+        expect(sent.searchParams.get("client_id")).toBe("registered")
+        expect(sent.searchParams.get("client_id")).not.toBe(McpOAuth.CLIENT_METADATA_URL)
+        expect(server.state.registrations).toEqual([expect.objectContaining({ client_name: "Glyphox", client_uri: "https://glyphox.com" })])
         yield* Effect.promise(() => fetch(redirect()))
-        const result = yield* authorization.callback
-        expect(server.state.registrations).toEqual([])
-        expect(server.state.tokens[0]?.get("client_id")).toBe(McpOAuth.CLIENT_METADATA_URL)
-        expect(McpOAuth.clientFromCredential(result)).toEqual({
-          client_id: McpOAuth.CLIENT_METADATA_URL,
-          issuer: server.origin,
-        })
-        // A custom redirect_uri can't be in the published document, so the client registers.
-        expect(
-          (yield* signIn(server.url, { redirect_uri: "http://127.0.0.1:0/custom" })).sent.searchParams.get("client_id"),
-        ).toBe("registered")
+        yield* authorization.callback
       }),
   },
+  // glyphox_change end
   {
     name: "registers dynamically with a server that takes no public clients, redeeming with the redirect the browser used",
     server: {
@@ -454,9 +450,8 @@ const signIns: ReadonlyArray<{
         const back = redirect()
         expect(server.state.registrations).toEqual([
           expect.objectContaining({
-            client_name: "opencode",
-            client_uri: "https://opencode.ai",
-            logo_uri: "https://opencode.ai/web-app-manifest-512x512.png",
+            client_name: "Glyphox", // glyphox_change
+            client_uri: "https://glyphox.com", // glyphox_change
             redirect_uris: [`http://127.0.0.1:${back.port}/callback`, `http://localhost:${back.port}/callback`],
           }),
         ])
