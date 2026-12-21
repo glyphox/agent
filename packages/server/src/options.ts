@@ -42,6 +42,18 @@ export const AppOptions = Schema.Struct({
       claude: Schema.optional(Schema.Boolean),
     }),
   ),
+  // glyphox_change start
+  /**
+   * Where a Location's project ends. "repository" (the default) is the git or Mercurial worktree the directory is in.
+   * "directory" is the Location's own directory: a path elsewhere in the repository asks `external_directory`, and
+   * instruction files and config directories are read from that directory only, never from its ancestors.
+   */
+  project: Schema.optional(
+    Schema.Struct({
+      boundary: Schema.optional(Schema.Literals(["repository", "directory"])),
+    }),
+  ),
+  // glyphox_change end
   windows: Schema.optional(
     Schema.Struct({
       gitbash: Schema.optional(Schema.String),

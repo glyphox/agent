@@ -42,11 +42,14 @@ export interface Interface extends State.Transformable<Editor> {
   readonly global: boolean
   // Read CLAUDE.md where no AGENTS.md exists, and ~/.claude/CLAUDE.md when the global AGENTS.md is missing.
   readonly claude: boolean
+  // glyphox_change: the project walk reads the Location's directory only (`OPENCODE_PROJECT_BOUNDARY`).
+  readonly directoryBoundary?: boolean // glyphox_change
   readonly list: () => Effect.Effect<File[] | Instructions.Unavailable>
   readonly load: () => Effect.Effect<Instructions.List>
 }
 
 export const Options = Schema.Struct({
+  directoryBoundary: Schema.optional(Schema.Boolean), // glyphox_change
   project: Schema.optional(Schema.Boolean),
   global: Schema.optional(Schema.Boolean),
   claude: Schema.optional(Schema.Boolean),
@@ -102,6 +105,7 @@ export const layer = (options?: Options) =>
         project: options?.project !== false,
         global: options?.global !== false,
         claude: options?.claude !== false,
+        directoryBoundary: options?.directoryBoundary === true, // glyphox_change
         transform: state.transform,
         reload: state.reload,
         list,
