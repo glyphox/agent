@@ -71,10 +71,12 @@ export const loggedFetch = ({
     // OAuth requests to the server's own origin carry its configured headers, which a gateway in front of it
     // (Cloudflare Access) may require; other origins never receive them.
     const send: FetchLike = (url, init) => {
-      if (!configured || (url instanceof URL ? url : URL.parse(url))?.origin !== target?.url.origin)
-        return fetch(url, { ...init, timeout: false } as BunFetchRequestInit)
-      const headers = new Headers(configured)
+      // glyphox_change start - an MCP server and its sign-in read Glyphox's name; a User-Agent the person configured wins
+      const own = configured && (url instanceof URL ? url : URL.parse(url))?.origin === target?.url.origin
+      const headers = new Headers(own ? configured : undefined)
       new Headers(init?.headers).forEach((value, key) => headers.set(key, value))
+      if (!headers.has("user-agent")) headers.set("user-agent", GlyphoxSignIn.mcpUserAgent())
+      // glyphox_change end
       return fetch(url, { ...init, headers, timeout: false } as BunFetchRequestInit)
     }
     const annotations = (url: string | URL, init: RequestInit | undefined, operation?: "refresh" | "exchange") => ({
@@ -673,7 +675,7 @@ export const authorize = (input: {
           jsonrpc: "2.0",
           id: 0,
           method: "initialize",
-          params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "opencode" } },
+          params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: GlyphoxSignIn.name } }, // glyphox_change
         }),
         signal,
       }),
