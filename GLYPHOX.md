@@ -97,19 +97,21 @@ A person who signs in to a provider from Glyphox's Assistant never reads the age
 
 - The callback page that a browser lands on after every loopback sign-in (`oauth/page.ts`) says "Glyphox is now connected to …". Its title, its in-browser script and its wordmark say Glyphox too. The wordmark is Glyphox's mark and wordmark in opencode's 234×42 box, drawn from the same rectangles as entry 2's connect screen.
 - An MCP server's dynamic client registration (`mcp/oauth.ts`) sends `client_name` "Glyphox" and `client_uri` https://glyphox.com, and no logo. opencode's client metadata document at opencode.ai is never used. A server that accepts such documents is registered with dynamically, until Glyphox publishes its own document (`GlyphoxSignIn.clientMetadataUrl`).
+- An MCP server's owner reads Glyphox's name too, whether or not the server needs a sign-in. The requests to the server and to its sign-in send the `User-Agent` `Glyphox/<version>` (`loggedFetch` in `mcp/oauth.ts`; a `User-Agent` in the server's own `headers` wins), and `initialize` sends `clientInfo` with the name Glyphox (`server/src/routes.ts`, and the defaults in `mcp/client.ts` and `mcp/oauth.ts`). The version is the agent's. Every other request, a model provider's included, keeps opencode's header.
 - LiteLLM's dynamic registration and the instructions it shows say Glyphox (`plugin/provider/litellm.ts`), and so does ChatGPT's `agent_name_hint` (`plugin/provider/chatgpt.ts`).
 
 The OAuth apps that opencode's makers registered with GitHub, Google, DigitalOcean, GitLab, Poe and xAI still show opencode's name on those providers' own pages, and this change cannot alter them. Glyphox's Assistant does not offer those sign-ins.
 
-- Commits: `68231afb25997c27a35ae728bec9faa8c13f7ff1`
-- Files: `packages/core/src/oauth/page.ts`, `packages/core/src/mcp/oauth.ts`, `packages/core/src/plugin/provider/litellm.ts`, `packages/core/src/plugin/provider/chatgpt.ts`, `packages/core/test/mcp/oauth.test.ts`, `packages/core/test/oauth-page.test.ts`, `packages/core/test/plugin/provider-chatgpt.test.ts`, `packages/core/src/glyphox/sign-in.ts`, `packages/core/test/glyphox/sign-in-names.test.ts`
+- Commits: `68231afb25997c27a35ae728bec9faa8c13f7ff1`, `c5ceaee5d9605d08b789535332fef8d7122500bf`
+- Files: `packages/core/src/oauth/page.ts`, `packages/core/src/mcp/oauth.ts`, `packages/core/src/plugin/provider/litellm.ts`, `packages/core/src/plugin/provider/chatgpt.ts`, `packages/core/test/mcp/oauth.test.ts`, `packages/core/test/oauth-page.test.ts`, `packages/core/test/plugin/provider-chatgpt.test.ts`, `packages/core/src/glyphox/sign-in.ts`, `packages/core/test/glyphox/sign-in-names.test.ts`, `packages/core/src/mcp/client.ts`, `packages/server/src/routes.ts`, `packages/core/test/glyphox/mcp-names.test.ts`
 - Upstream: not offered. It is Glyphox's own name.
 - Re-apply after a conflict:
   - In `page.ts`, keep the `GlyphoxSignIn` import, and `const WORDMARK = GlyphoxSignIn.wordmark` in place of opencode's drawing. Write `${GlyphoxSignIn.name}` wherever upstream's messages, title or script say "OpenCode".
   - In `mcp/oauth.ts`, keep `client_name` and `client_uri` from `GlyphoxSignIn`, with no `logo_uri`. Keep the `GlyphoxSignIn.clientMetadataUrl !== undefined` condition that opens `cimd`, and `GlyphoxSignIn.clientMetadataUrl` as the URL passed.
+  - In `loggedFetch` (`mcp/oauth.ts`), keep the marked block: the configured headers for the server's own origin, then the request's, then `GlyphoxSignIn.mcpUserAgent()` where no `User-Agent` is set. In the three places `clientInfo` is written, the name is `GlyphoxSignIn.name`.
   - In `litellm.ts` and `chatgpt.ts`, the name is `GlyphoxSignIn.name`.
   - In the three upstream tests, the expected name is Glyphox's, and the CIMD case expects a dynamic registration.
-- Test: `packages/core/test/glyphox/sign-in-names.test.ts`, which checks every state of the callback page; upstream's `mcp/oauth.test.ts`, `oauth-page.test.ts` and `provider-chatgpt.test.ts`. In `glyphox/platform`, the Assistant offers a sign-in again only once its pages have been seen (`NAMELESS_SIGN_INS`).
+- Test: `packages/core/test/glyphox/sign-in-names.test.ts`, which checks every state of the callback page; `packages/core/test/glyphox/mcp-names.test.ts`, which checks the `User-Agent` and `clientInfo`; upstream's `mcp/oauth.test.ts`, `oauth-page.test.ts` and `provider-chatgpt.test.ts`. In `glyphox/platform`, the Assistant offers a sign-in again only once its pages have been seen (`NAMELESS_SIGN_INS`).
 
 ### 5. GitHub Copilot's sign-in asks with Glyphox's own GitHub App
 
