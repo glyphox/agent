@@ -60,7 +60,13 @@ export const loggedFetch = (fields: { readonly server: string; readonly director
     const fetch = yield* FetchHttpClient.Fetch
     // Bun's idle deadline is off because a tool call can stay silent for minutes; the MCP execution timeout still
     // applies. Requests use `FetchHttpClient.Fetch`, which an embedder can replace, rather than the global fetch.
-    const send: FetchLike = (url, init) => fetch(url, { ...init, timeout: false } as BunFetchRequestInit)
+    // glyphox_change start - an MCP server and its sign-in read Glyphox's name; a User-Agent the person configured wins
+    const send: FetchLike = (url, init) => {
+      const headers = new Headers(init?.headers)
+      if (!headers.has("user-agent")) headers.set("user-agent", GlyphoxSignIn.mcpUserAgent())
+      return fetch(url, { ...init, headers, timeout: false } as BunFetchRequestInit)
+    }
+    // glyphox_change end
     const annotations = (url: string | URL, init: RequestInit | undefined, operation?: "refresh" | "exchange") => ({
       ...fields,
       requestID: crypto.randomUUID(),
@@ -647,7 +653,7 @@ export const authorize = (input: {
           jsonrpc: "2.0",
           id: 0,
           method: "initialize",
-          params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "opencode" } },
+          params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: GlyphoxSignIn.name } }, // glyphox_change
         }),
         signal,
       }),
