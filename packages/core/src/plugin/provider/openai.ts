@@ -477,6 +477,7 @@ export const OpenAIPlugin = define({
             .get({ sessionID: evt.sessionID })
             .pipe(Effect.orElseSucceed(() => undefined))
           evt.headers.originator = "opencode"
+          evt.headers["User-Agent"] = App.consoleUseragent(ctx.app) // glyphox_change - as `originator`: the sign-in is with the client that opencode registered
           // ChatGPT routes its prompt cache on this header, so children share the parent's.
           evt.headers["session-id"] = session ? SessionAffinity.get(session) : evt.sessionID
         }),
@@ -518,7 +519,7 @@ export const OpenAIPlugin = define({
 } satisfies PluginInternal.InternalPlugin)
 
 function headers(contentType: string, app: App.Info) {
-  return { "Content-Type": contentType, "User-Agent": App.useragent(app) }
+  return { "Content-Type": contentType, "User-Agent": App.consoleUseragent(app) } // glyphox_change - as `originator`: the sign-in is with the client that opencode registered
 }
 
 function exchange(code: string, redirect: string, pkce: OauthLoopback.Pkce, app: App.Info) {

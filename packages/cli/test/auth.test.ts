@@ -385,6 +385,7 @@ function located<T>(data: T) {
 async function cli(args: string[]) {
   const child = Bun.spawn([process.execPath, "run", "src/index.ts", ...args], {
     cwd: path.join(import.meta.dir, ".."),
+    env: process.env, // glyphox_change - with the folder's name of test/glyphox/upstream-folder.ts
     stdout: "pipe",
     stderr: "pipe",
   })

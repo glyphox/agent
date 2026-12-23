@@ -8,8 +8,9 @@ import { Context, Effect, Layer } from "effect"
 import { roots } from "#global-roots"
 import { Flock } from "./flock.js"
 import { makeGlobalNode } from "./effect/app-node.js"
+import { folderName } from "./glyphox/folder-name.js" // glyphox_change
 
-const app = "opencode"
+const app = folderName(process.env.OPENCODE_FOLDER_NAME) // glyphox_change
 const { data, cache, config, state, tmp } = roots(app)
 
 const paths = {

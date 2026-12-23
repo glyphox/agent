@@ -207,6 +207,7 @@ describe("OpenAIPlugin", () => {
         })
         expect(direct.baseURL).toBe("https://chatgpt.com/backend-api/codex")
         expect(direct.headers).toMatchObject({ originator: "opencode", "session-id": "ses_test" })
+        expect(new Headers(direct.headers).get("user-agent")).toStartWith("opencode/") // glyphox_change
         expect(direct.hasHttpHooks).toBe(false)
         expect(custom.headers).not.toHaveProperty("originator")
         expect(proxy.baseURL).toBe("https://proxy.example/v1?region=us")
