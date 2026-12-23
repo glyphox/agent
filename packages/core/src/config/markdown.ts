@@ -1,15 +1,33 @@
 export * as ConfigMarkdown from "./markdown.js"
 
 import matter from "gray-matter"
+// glyphox_change start
+// @ts-expect-error the package has no types for this file
+import engines from "gray-matter/lib/engines.js"
+
+// Front matter is YAML or JSON. The object also keeps gray-matter's content cache out of the way, as `{}` did (see parse).
+const unsupported = {
+  parse: (): object => {
+    throw new Error("Front matter is YAML or JSON")
+  },
+}
+const options = {
+  engines: Object.fromEntries(
+    Object.keys(engines)
+      .filter((name) => name !== "yaml" && name !== "json")
+      .map((name) => [name, unsupported]),
+  ),
+}
+// glyphox_change end
 export function parse(content: string) {
   // Passing options bypasses gray-matter's module-global content cache, which
   // it populates before parsing: a failed YAML parse poisons the entry and
   // every later parse of the same content replays it without throwing, so the
   // sanitize fallback below never runs. Upstream: jonschlinkert/gray-matter#166.
   try {
-    return matter(content, {})
+    return matter(content, options) // glyphox_change
   } catch {
-    return matter(sanitize(content), {})
+    return matter(sanitize(content), options) // glyphox_change
   }
 }
 
@@ -61,7 +79,7 @@ export function sanitize(content: string) {
 
 function isValidYaml(line: string) {
   try {
-    matter(`---\n${line}\n---`, {})
+    matter(`---\n${line}\n---`, options) // glyphox_change
     return true
   } catch {
     return false
