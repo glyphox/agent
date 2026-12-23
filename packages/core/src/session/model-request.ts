@@ -641,7 +641,7 @@ export const layer = Layer.effect(
         baseURL,
         headers: {
           ...base.http?.headers,
-          "User-Agent": App.useragent(app),
+          "User-Agent": App.useragentFor(app, scope.model.providerID), // glyphox_change
           "x-opencode-project": projectID,
           "x-opencode-client": app.name,
         },

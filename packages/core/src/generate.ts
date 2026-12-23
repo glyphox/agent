@@ -337,7 +337,7 @@ export const layer = Layer.effect(
               : part,
           ),
           questions: input.questions,
-          http: { headers: { "User-Agent": App.useragent(app) } },
+          http: { headers: { "User-Agent": App.useragentFor(app, input.model.providerID) } }, // glyphox_change
         })
         .pipe(
           Effect.provideService(AI.Service, llm),
@@ -537,7 +537,7 @@ export const layer = Layer.effect(
           speed: input.speed,
           language: input.language,
           instructions: input.instructions,
-          http: { headers: { "User-Agent": App.useragent(app) } },
+          http: { headers: { "User-Agent": App.useragentFor(app, input.model.providerID) } }, // glyphox_change
         })
         .pipe(
           Stream.filter((event) => event.type === "audio-delta"),

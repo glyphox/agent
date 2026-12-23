@@ -1077,7 +1077,7 @@ export const layer = (options?: Options) =>
       const background = fetch && !process.argv.includes("--get-yargs-completions")
       const scope = yield* Effect.scope
       const useKV = !options?.file
-      const userAgent = App.useragent(app)
+      const userAgent = App.useragentForUrl(app, source) // glyphox_change
       const key = cacheKey(source)
       const metaKey = `${key}:meta`
       const ttl = Duration.minutes(5)

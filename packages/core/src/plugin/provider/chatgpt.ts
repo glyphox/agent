@@ -360,7 +360,7 @@ export const ChatGPTPlugin = define({
 } satisfies PluginInternal.InternalPlugin)
 
 function headers(app: App.Info) {
-  return { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": App.useragent(app) }
+  return { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": App.consoleUseragent(app) } // glyphox_change - as `originator`: the sign-in is with the client that opencode registered
 }
 
 function exchange(code: string, clientID: string, redirect: string, pkce: OauthLoopback.Pkce, app: App.Info) {
