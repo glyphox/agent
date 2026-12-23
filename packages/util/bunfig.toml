@@ -1,0 +1,3 @@
+# glyphox_change - new file
+[test]
+preload = ["./test/glyphox/upstream-folder.ts"]

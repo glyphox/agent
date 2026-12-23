@@ -63,10 +63,10 @@ export const aiHttpClient = makeGlobalNode({
   layer: Layer.effect(
     AIHttpClient,
     Effect.gen(function* () {
-      const userAgent = App.useragent(yield* App.Service)
+      const app = yield* App.Service // glyphox_change
       // Chat requests and provider plugins that set their own User-Agent keep it.
       return HttpClient.mapRequest(yield* HttpClient.HttpClient, (request) =>
-        request.headers["user-agent"] ? request : HttpClientRequest.setHeader(request, "User-Agent", userAgent),
+        request.headers["user-agent"] ? request : HttpClientRequest.setHeader(request, "User-Agent", App.useragentForUrl(app, request.url)), // glyphox_change
       )
     }),
   ).pipe(Layer.provide(withoutBunTimeout), Layer.provide(withClientCertificate)),

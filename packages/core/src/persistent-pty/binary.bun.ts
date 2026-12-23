@@ -10,8 +10,8 @@ export async function resolveBinary(bin: string) {
   if (typeof asset === "string") return asset
   const embedded = asset
   return install({
-    root: path.join(bin, "opencode-pty"),
-    name: "opencode-pty",
+    root: path.join(bin, "glyphox-pty"), // glyphox_change
+    name: "glyphox-pty", // glyphox_change
     version: embedded.version,
     sha256: embedded.sha256,
     read: async () => new Uint8Array(await Bun.file(embedded.path).arrayBuffer()),

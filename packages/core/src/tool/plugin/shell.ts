@@ -671,8 +671,8 @@ export const Plugin = {
               (invocation) =>
                 Effect.gen(function* () {
                   invocation.env.AGENT = "1"
-                  invocation.env.OPENCODE = "1"
-                  invocation.env.AI_AGENT ||= "opencode"
+                  invocation.env.GLYPHOX = "1" // glyphox_change
+                  invocation.env.AI_AGENT ||= "glyphox" // glyphox_change
                   invocation.env.OPENCODE_SESSION_ID = context.sessionID
                   // Appended, so an rg already on the user's PATH still wins, as it does for the search tools.
                   if (rg) {

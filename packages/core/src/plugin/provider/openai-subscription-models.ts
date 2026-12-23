@@ -106,7 +106,7 @@ export const live = Effect.fnUntraced(function* (
           key: `openai-subscription-models:${credential.methodID}:${IntegrationConnection.key(connection)}`,
           ...options,
           load: http
-            .execute(input.request(credential).pipe(HttpClientRequest.setHeader("User-Agent", App.useragent(ctx.app))))
+            .execute(input.request(credential).pipe(HttpClientRequest.setHeader("User-Agent", App.consoleUseragent(ctx.app)))) // glyphox_change - as `originator`: the sign-in is with the client that opencode registered
             .pipe(
               Effect.flatMap(HttpClientResponse.schemaBodyJson(Listed)),
               Effect.flatMap((body) => {
