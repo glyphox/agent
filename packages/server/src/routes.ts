@@ -1,6 +1,7 @@
 import { Database } from "@opencode/core/database/database"
 import { V1Migration } from "@opencode/core/database/v1-migration"
 import { App } from "@opencode/core/app"
+import { GlyphoxSignIn } from "@opencode/core/glyphox/sign-in" // glyphox_change
 import { CodeModeApi } from "@opencode/core/codemode/api"
 import { ServerHandoff } from "@opencode/core/codemode/handoff-signal"
 import { CodeModeSnapshotFile } from "@opencode/core/codemode/snapshot-file"
@@ -227,7 +228,7 @@ function makeRoutes(
     Mcp.node.replace(
       Mcp.configured({
         clientInfo: {
-          name: "opencode",
+          name: GlyphoxSignIn.name, // glyphox_change
           version: options.app?.version ?? "unknown",
         },
       }),
