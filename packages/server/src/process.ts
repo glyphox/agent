@@ -25,6 +25,7 @@ import { authorizedRequest, unauthorizedResponse } from "./middleware/authorizat
 import { REDACTED_URL_PARAMS, withoutParentSpan } from "./request-tracing"
 import { RemoteAccess } from "./remote-access"
 import { RequestSite } from "./request-site"
+import { RequestHost } from "./glyphox/request-host" // glyphox_change
 import { createRoutes } from "./routes"
 import { ServerInfo } from "./server-info"
 import { Status } from "./service-status"
@@ -90,6 +91,7 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
     .serve(
       (transform ? transform(app) : app).pipe(
         RequestSite.middleware(options),
+        RequestHost.middleware(options.localHostsOnly === true ? hostname : undefined), // glyphox_change
         HttpMiddleware.compression(),
         HttpMiddleware.cors({ allowedOrigins: (origin) => isAllowedCorsOrigin(origin, options), maxAge: 86_400 }),
       ),

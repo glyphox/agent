@@ -107,6 +107,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
             channel: OPENCODE_CHANNEL,
           },
           hostname,
+          localHostsOnly: truthy(process.env.OPENCODE_SERVER_LOCAL_HOSTS_ONLY), // glyphox_change
           port,
           cors: options.cors ?? config.cors,
           password,
