@@ -18,6 +18,7 @@ import type { FileAccess } from "../../file-access.js"
 import type { ReadTool } from "../../tool/plugin/read.js"
 import type { EditTool } from "../../tool/plugin/edit.js"
 import { AbsolutePath } from "../../schema.js"
+import { ProjectData } from "../../glyphox/project-data.js" // glyphox_change
 
 const legacySources = [
   { pattern: "{agent,agents}/**/*.md", primary: false },
@@ -42,7 +43,11 @@ export const Plugin = define({
     const loadEntry = Effect.fnUntraced(function* (entry: Entry) {
       if (entry.type === "document") return [entry]
       if (entry.type !== "directory") return []
-      const files = yield* discover(fs, entry.path)
+      // glyphox_change start
+      const files = yield* Effect.filter(yield* discover(fs, entry.path), (file) =>
+        ProjectData.kept(fs, entry.path, file.filepath),
+      )
+      // glyphox_change end
       return yield* Effect.forEach(files, (file) =>
         fs.readFileStringSafe(file.filepath).pipe(
           Effect.flatMap((content) => (content ? decode(file, content) : Effect.succeed(undefined))),
@@ -51,7 +56,11 @@ export const Plugin = define({
       ).pipe(Effect.map((documents) => documents.filter((document): document is Document => document !== undefined)))
     })
     const load = Effect.fn("ConfigAgentPlugin.load")(function* () {
-      return yield* Effect.forEach(yield* config.entries(), loadEntry).pipe(Effect.map((documents) => documents.flat()))
+      // glyphox_change start
+      const guarded = (entry: Entry) =>
+        entry.type === "directory" ? ProjectData.guarded(entry.path, loadEntry(entry)) : loadEntry(entry)
+      return yield* Effect.forEach(yield* config.entries(), guarded).pipe(Effect.map((documents) => documents.flat()))
+      // glyphox_change end
     })
     const loaded = yield* ConfigEntryObserver.observeSources({
       config,
@@ -187,7 +196,10 @@ const decode = Effect.fnUntraced(function* (
     ...rule,
     action: ConfigMigrateV1.renamedTool(rule.action),
   }))
-  const agent = permissions ? ConfigAgent.Info.make({ ...decoded.success, permissions }) : decoded.success
+  // glyphox_change start
+  const native = permissions ? ConfigAgent.Info.make({ ...decoded.success, permissions }) : decoded.success
+  const agent = ProjectData.enabled() && ProjectData.isProject(file.directory) ? ProjectData.agentInfo(native) : native
+  // glyphox_change end
   const info = Info.make({
     agents: { [name]: file.primary ? ConfigAgent.Info.make({ ...agent, mode: "primary" }) : agent },
   })
