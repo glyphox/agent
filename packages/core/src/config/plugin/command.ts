@@ -16,6 +16,8 @@ import { SubagentJob } from "../../session/subagent-job.js"
 import { ShellSelect } from "../../shell/select.js"
 import { FSUtil } from "@opencode/util/fs-util"
 import { ConfigMarkdown } from "../markdown.js"
+import { CommandLines } from "../../glyphox/command-lines.js" // glyphox_change
+import { ProjectData } from "../../glyphox/project-data.js" // glyphox_change
 import { ConfigEntryObserver } from "./entry-observer.js"
 
 const decodeCommand = SchemaParser.decodeUnknownResult(ConfigCommand.Info)
@@ -38,8 +40,13 @@ export const Plugin = define({
     const sessions = yield* Session.Service
     const agents = yield* Agent.Service
     const subagents = yield* SubagentJob.Service
+    const askLines = yield* CommandLines.make({ agents, sessions }) // glyphox_change
     const load = Effect.fn("ConfigCommandPlugin.load")(function* () {
-      return yield* Effect.forEach(yield* config.entries(), loadEntry).pipe(Effect.map((documents) => documents.flat()))
+      // glyphox_change start
+      const guarded = (entry: Entry) =>
+        entry.type === "directory" ? ProjectData.guarded(entry.path, loadEntry(entry)) : loadEntry(entry)
+      return yield* Effect.forEach(yield* config.entries(), guarded).pipe(Effect.map((documents) => documents.flat()))
+      // glyphox_change end
     })
     const loaded = yield* ConfigEntryObserver.observeSources({
       config,
@@ -71,6 +78,10 @@ export const Plugin = define({
                   location,
                   processes,
                   shell,
+                  // glyphox_change start
+                  ask: (lines, program) =>
+                    askLines({ sessionID: input.sessionID, command: name, lines, program, directory: location.directory }),
+                  // glyphox_change end
                 })
                 if (subagent ?? commandAgent?.mode === "subagent") {
                   const parent = yield* sessions.get(input.sessionID)
@@ -124,6 +135,7 @@ function loadDirectory(fs: FSUtil.Interface, directory: string) {
     const files = yield* fs
       .scan("{command,commands}/**/*.md", { cwd: directory, absolute: true, dot: true, symlink: true })
       .pipe(Effect.orElseSucceed(() => [] as string[]))
+      .pipe(Effect.flatMap(Effect.filter((filepath) => ProjectData.kept(fs, directory, filepath)))) // glyphox_change
     return yield* Effect.forEach(files.toSorted(), (filepath) =>
       fs.readFileStringSafe(filepath).pipe(
         Effect.flatMap((content) => (content === undefined ? Effect.undefined : decode(directory, filepath, content))),
@@ -172,6 +184,7 @@ function evaluateTemplate(
     readonly location: Location.Info
     readonly processes: AppProcess.Interface
     readonly shell: ShellSelect.Interface
+    readonly ask: (lines: readonly string[], program: string) => Effect.Effect<void, unknown> // glyphox_change
   },
 ) {
   return Effect.gen(function* () {
@@ -193,6 +206,7 @@ function evaluateTemplate(
     const matches = Array.from(text.matchAll(shellRegex))
     if (matches.length === 0) return text
     const shell = yield* services.shell.resolve({ priority: "config" })
+    yield* services.ask(matches.map((match) => match[1] ?? ""), shell) // glyphox_change
     const outputs = yield* Effect.forEach(
       matches,
       (match) => {
