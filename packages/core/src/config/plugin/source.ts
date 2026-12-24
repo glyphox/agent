@@ -13,6 +13,7 @@ import { Config } from "../../config.js"
 import { Watcher } from "../../filesystem/watcher.js"
 import { Location } from "../../location.js"
 import { PluginSourceDirectory } from "../../plugin/source-directory.js"
+import { ProjectData } from "../../glyphox/project-data.js" // glyphox_change
 import { ConfigEntryObserver } from "./entry-observer.js"
 
 export type Operation =
@@ -130,7 +131,15 @@ const scan = Effect.fn("ConfigPluginSource.scan")(function* (
   entries: readonly Entry[],
 ) {
   const discovered = yield* Effect.forEach(
-    entries.filter((entry): entry is Directory => entry.type === "directory"),
+    // glyphox_change start
+    // A folder that was loaded as a project's own brings no plugin (glyphox/project-data.ts).
+    entries
+      .filter((entry): entry is Directory => entry.type === "directory")
+      .filter(
+        (entry) =>
+          !(ProjectData.enabled() && !ProjectData.pluginsKept() && ProjectData.isProject(entry.path)),
+      ),
+    // glyphox_change end
     (entry) =>
       PluginSourceDirectory.discover(fs, entry.path).pipe(
         Effect.map((targets) =>

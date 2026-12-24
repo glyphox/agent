@@ -74,6 +74,13 @@ const HttpListenerOptions = Schema.Struct({
   port: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(65_535))),
   password: Schema.optional(Schema.String),
   cors: Schema.optional(Schema.Array(Schema.String)),
+  // glyphox_change start
+  /**
+   * With a loopback `hostname`, refuse a request whose Host header is not a loopback name. Off unless
+   * set, because a server reached through a tunnel or a proxy is named by that tunnel's own host.
+   */
+  localHostsOnly: Schema.optional(Schema.Boolean),
+  // glyphox_change end
 })
 
 export const ServerOptions = Schema.Struct({

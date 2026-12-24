@@ -1,5 +1,6 @@
 export * as SessionModelRequest from "./model-request.js"
 
+import { ProjectHeader } from "../glyphox/project-header.js" // glyphox_change
 import {
   ai,
   AssistantMessage,
@@ -641,8 +642,8 @@ export const layer = Layer.effect(
         baseURL,
         headers: {
           ...base.http?.headers,
-          "User-Agent": App.useragent(app),
-          "x-opencode-project": projectID,
+          "User-Agent": App.useragentFor(app, scope.model.providerID), // glyphox_change
+          ...(ProjectHeader.sent(scope.model.providerID) ? { "x-opencode-project": projectID } : {}), // glyphox_change
           "x-opencode-client": app.name,
         },
       })
