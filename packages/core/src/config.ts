@@ -6,6 +6,8 @@ import { isDeepStrictEqual } from "node:util"
 import { isRecord } from "@opencode/util/record"
 import { applyEdits, modify, type ParseError, parse } from "jsonc-parser"
 import { Context, Effect, FiberHandle, FiberMap, Layer, Option, PubSub, Ref, Schema, Semaphore, Stream } from "effect"
+import { ProjectData } from "./glyphox/project-data.js" // glyphox_change
+import { ProjectHeader } from "./glyphox/project-header.js" // glyphox_change
 import { Directory, Document, Info, type Patch, type Entry, Event } from "@opencode/schema/config"
 import { App } from "./app.js"
 import { Credential } from "./credential.js"
@@ -197,12 +199,20 @@ export const layer = (options?: Options) =>
         })
       })
 
-      const loadFile = Effect.fnUntraced(function* (filepath: string, references: Set<string>) {
+      const loadFile = Effect.fnUntraced(function* (filepath: string, references: Set<string>, project = false) { // glyphox_change
         const text = yield* fs.readFileStringSafe(filepath)
         if (text === undefined) return
         references.add(filepath)
-        const substituted = yield* ConfigVariable.substitute({ type: "path", path: filepath, text, references })
-        const info = yield* parseInfo(substituted, filepath)
+        // glyphox_change start
+        // A project's own file is data: no value of the environment or of another file is put into it, and only its
+        // agents, commands and inside instructions are kept (glyphox/project-data.ts).
+        const data = project && ProjectData.enabled()
+        const substituted = data
+          ? text
+          : yield* ConfigVariable.substitute({ type: "path", path: filepath, text, references })
+        const parsed = yield* parseInfo(substituted, filepath)
+        const info = parsed && data ? ProjectData.dataInfo(parsed, path.dirname(filepath)) : parsed
+        // glyphox_change end
         if (!info) return
         return new Document({ type: "document", path: AbsolutePath.make(filepath), info })
       })
@@ -324,10 +334,11 @@ export const layer = (options?: Options) =>
         return info ? [new Document({ type: "document", info })] : []
       })
 
-      const loadDirectory = Effect.fnUntraced(function* (directory: AbsolutePath, references: Set<string>) {
+      const loadDirectory = Effect.fnUntraced(function* (directory: AbsolutePath, references: Set<string>, project = false) { // glyphox_change
+        if (project) ProjectData.noteProject(directory) // glyphox_change
         return [
           ...(yield* Effect.forEach(ConfigDiscovery.names, (file) =>
-            loadFile(path.join(directory, file), references),
+            loadFile(path.join(directory, file), references, project), // glyphox_change
           ).pipe(Effect.map((configs) => configs.filter((config): config is Document => config !== undefined)))),
           new Directory({ type: "directory", path: directory }),
         ]
@@ -335,7 +346,21 @@ export const layer = (options?: Options) =>
 
       const load = Effect.fn("Config.load")(function* (sources: ConfigDiscovery.Sources) {
         const references = new Set<string>()
-        const direct = yield* Effect.forEach(sources.direct, (filepath) => loadFile(filepath, references)).pipe(
+        // glyphox_change start
+        const unknown = ProjectData.unknownSetting()
+        if (unknown !== undefined)
+          yield* Effect.logWarning("OPENCODE_PROJECT_CONFIG has a value that is not known; a project's files are read as data", {
+            value: unknown,
+            accepted: "data",
+          })
+        const unknownHeader = ProjectHeader.unknownSetting()
+        if (unknownHeader !== undefined)
+          yield* Effect.logWarning("OPENCODE_PROJECT_HEADER has a value that is not known; it is read as own", {
+            value: unknownHeader,
+            accepted: "own",
+          })
+        // glyphox_change end
+        const direct = yield* Effect.forEach(sources.direct, (filepath) => loadFile(filepath, references, true)).pipe( // glyphox_change
           Effect.orDie,
           Effect.map((entries) => entries.filter((entry): entry is Document => entry !== undefined)),
         )
@@ -396,7 +421,7 @@ export const layer = (options?: Options) =>
           : []
         const projectSupplementary = yield* Effect.forEach(
           sources.project.filter((root) => root.present),
-          (root) => loadDirectory(root.path, references),
+          (root) => loadDirectory(root.path, references, true), // glyphox_change
         ).pipe(
           Effect.orDie,
           Effect.map((entries) => entries.flat()),

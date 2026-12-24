@@ -1,5 +1,6 @@
 export * as SessionModelRequest from "./model-request.js"
 
+import { ProjectHeader } from "../glyphox/project-header.js" // glyphox_change
 import {
   ai,
   AssistantMessage,
@@ -540,7 +541,7 @@ export const layer = Layer.effect(
             "X-Session-Id": affinity,
             ...(session.parentID ? { "x-parent-session-id": session.parentID } : {}),
             "User-Agent": App.useragentFor(app, model.ref.providerID), // glyphox_change
-            "x-opencode-project": session.projectID,
+            ...(ProjectHeader.sent(model.ref.providerID) ? { "x-opencode-project": session.projectID } : {}), // glyphox_change
             "x-opencode-session": affinity,
             "x-opencode-client": app.name,
           },

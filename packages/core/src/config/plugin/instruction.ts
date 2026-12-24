@@ -14,6 +14,7 @@ import { InstructionDiscovery } from "../../instruction-discovery.js"
 import { Instructions } from "../../instructions/index.js"
 import { Location } from "../../location.js"
 import { SessionInstructions } from "../../session/instructions.js"
+import { ProjectData } from "../../glyphox/project-data.js" // glyphox_change
 
 const decoder = new TextDecoder()
 
@@ -99,6 +100,15 @@ export const Plugin = define({
           names,
           exclude: discovery.global ? undefined : new Set(globalFiles),
         })
+        // glyphox_change start
+        // In data mode a file is kept by its real path, inside the folder (glyphox/project-data.ts).
+        if (ProjectData.enabled() && !discovered.unavailable) {
+          const inside = yield* Effect.filter(discovered.files, (file) =>
+            ProjectData.inside(fs, start, file.path),
+          )
+          return inside
+        }
+        // glyphox_change end
         return discovered.unavailable ? Instructions.unavailable : discovered.files
       })
 
@@ -138,6 +148,11 @@ export const Plugin = define({
           }
           if (!environment.available) continue
           for (const item of (yield* match(source)).toSorted()) {
+            // glyphox_change start
+            // In data mode a relative entry is read inside the project, by the file's real path.
+            const relative = !path.isAbsolute(source) && !source.startsWith("~/")
+            if (ProjectData.enabled() && project && relative && !(yield* ProjectData.inside(fs, start, item))) continue
+            // glyphox_change end
             const resolved = yield* fs.resolve(item)
             if (watched.has(resolved)) continue
             watched.add(resolved)
